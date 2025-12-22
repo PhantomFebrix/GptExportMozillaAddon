@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "GPT Exporter",
+  "version": "0.6.1",
+  "description": "Export chatgpt.com conversations (Markdown/Text/JSON/CSV/Image/PDF-print) with flexible selection.",
+  "permissions": [
+    "activeTab",
+    "downloads",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "action": {
+    "default_title": "GPT Exporter"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
