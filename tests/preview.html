@@ -1,0 +1,75 @@
+<!doctype html>
+<!--
+  Dev preview: runs the real content.js on a fixture in a normal browser tab, with the
+  extension APIs stubbed. Serve the repo root (e.g. `python3 -m http.server 8765`) and open
+  http://localhost:8765/tests/preview.html?page=fixtures/chatgpt-2026-12.html
+  Exports are shown in the "Last export" pane instead of being downloaded.
+-->
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>GPT Exporter preview</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; }
+    #preview-out {
+      position: fixed; left: 0; top: 0; bottom: 0; width: 46vw; overflow: auto; z-index: 10;
+      background: #f4f4f4; border-right: 1px solid #ccc; padding: 10px; box-sizing: border-box;
+    }
+    #preview-out h3 { margin: 0 0 8px; font-size: 13px; }
+    #preview-out pre { white-space: pre-wrap; font-size: 12px; }
+    #preview-out img, #preview-out iframe { width: 100%; border: 1px solid #ccc; background: #fff; }
+    #preview-out iframe { height: 92vh; }
+    #page-host { margin-left: 47vw; }
+  </style>
+</head>
+<body>
+  <div id="preview-out"><h3>Last export</h3><div id="preview-body">Open the panel with Alt+Shift+M.</div></div>
+  <div id="page-host"></div>
+  <script>
+    const out = document.getElementById("preview-body");
+    function show(kind, value, filename) {
+      out.innerHTML = "";
+      const h = document.createElement("div");
+      h.textContent = filename || kind;
+      out.appendChild(h);
+      if (kind === "image") {
+        const img = document.createElement("img");
+        img.src = value;
+        out.appendChild(img);
+      } else if (kind === "html") {
+        const frame = document.createElement("iframe");
+        frame.srcdoc = value;
+        out.appendChild(frame);
+      } else {
+        const pre = document.createElement("pre");
+        pre.textContent = value;
+        out.appendChild(pre);
+      }
+    }
+    window.browser = {
+      runtime: {
+        onMessage: { addListener() {} },
+        sendMessage: async (m) => {
+          if (m.type === "DOWNLOAD_FILE") show("text", m.content, m.filename);
+          else show("image", m.data || m.url, m.filename);
+        }
+      }
+    };
+    // PDF export opens a blob URL in a new window: show it here instead (without auto-print).
+    window.open = (url) => {
+      fetch(url).then((r) => r.text()).then((html) => show("html", html.replace(/<script>[\s\S]*?<\/script>/g, ""), "pdf"));
+      return {};
+    };
+    const page = new URLSearchParams(location.search).get("page") || "fixtures/chatgpt-2026-12.html";
+    fetch(page).then((r) => r.text()).then((html) => {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      document.getElementById("page-host").innerHTML = doc.body.innerHTML;
+      document.title = doc.title;
+      const s = document.createElement("script");
+      s.src = "../content.js";
+      s.onload = () => window.dispatchEvent(new KeyboardEvent("keydown", { altKey: true, shiftKey: true, key: "M" }));
+      document.body.appendChild(s);
+    });
+  </script>
+</body>
+</html>

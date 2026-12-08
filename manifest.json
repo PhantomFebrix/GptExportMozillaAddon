@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "GPT Exporter",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Export your ChatGPT conversations to Markdown, Text, JSON, CSV, PNG Image, or PDF. Select specific messages, customize formatting, and save your AI conversations for later.",
   "author": "GPT Exporter",
   "permissions": [
@@ -16,13 +16,14 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "gpt-exporter@extension",
-      "strict_min_version": "109.0"
+      "strict_min_version": "121.0"
     }
   },
   "background": {
     "scripts": [
       "background.js"
-    ]
+    ],
+    "service_worker": "background.js"
   },
   "action": {
     "default_title": "Export ChatGPT Conversation",

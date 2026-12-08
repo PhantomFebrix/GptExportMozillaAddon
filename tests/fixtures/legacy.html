@@ -1,0 +1,19 @@
+<!doctype html><html><head><title>Rich test - ChatGPT</title></head><body><main>
+<!-- Synthetic fixture: the older ChatGPT markup ([data-message-author-role], .markdown, <pre>). Kept to make sure the old path still works. -->
+<article data-testid="conversation-turn-1"><div data-message-author-role="user" data-message-id="u1"><div class="whitespace-pre-wrap">Compare snake_case and *stars* with a table and code</div></div></article>
+<article data-testid="conversation-turn-2"><div data-message-author-role="assistant" data-message-id="a1"><div class="markdown prose">
+<p>Here is a <strong>table</strong>:</p>
+<div class="_tableContainer"><div class="_tableWrapper"><table><thead><tr><th>Name</th><th>Use <code>a|b</code></th></tr></thead><tbody><tr><td><strong>my_var</strong></td><td>x | y</td></tr><tr><td>other_var</td><td><a href="https://x.y">link</a></td></tr></tbody></table></div></div>
+<p>Code:</p>
+<pre class="overflow-visible!"><div class="contain-inline-size rounded-2xl"><div class="flex items-center text-xs">python</div><div class="sticky top-9"><div class="absolute"><button>Copy code</button></div></div><div class="overflow-y-auto p-4"><code class="whitespace-pre! language-python">def my_func(a_b):
+    x = a_b ** 2 * 3
+
+    return x  # __init__ &lt;tag&gt;
+</code></div></div></pre>
+<ol><li><p>First <em>item</em></p><ul><li>nested a</li><li>nested b</li></ul></li><li><p>Second</p></li></ol>
+<p>Math: <span class="katex"><span class="katex-mathml"><math><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true">x2</span></span> inline.</p>
+<span class="katex-display"><span class="katex"><span class="katex-mathml"><math display="block"><semantics><mrow></mrow><annotation encoding="application/x-tex">\int_0^1 f(x)\,dx</annotation></semantics></math></span><span class="katex-html" aria-hidden="true">∫01f(x)dx</span></span></span>
+<blockquote><p>A quote</p></blockquote>
+<p><img src="https://example.com/a.png" alt="diagram"></p>
+</div></div></article>
+</main></body></html>
