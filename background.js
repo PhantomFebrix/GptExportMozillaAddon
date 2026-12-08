@@ -1,70 +1,62 @@
+const api = globalThis.browser ?? globalThis.chrome;
+
 async function getActiveTab() {
-  const tabs = await browser.tabs.query({ active: true, currentWindow: true });
+  const tabs = await api.tabs.query({ active: true, currentWindow: true });
   return tabs?.[0];
 }
 
-browser.action.onClicked.addListener(async () => {
+api.action.onClicked.addListener(async () => {
   const tab = await getActiveTab();
   if (!tab?.id) return;
   try {
-    await browser.tabs.sendMessage(tab.id, { type: "TOGGLE_PANEL" });
+    await api.tabs.sendMessage(tab.id, { type: "TOGGLE_PANEL" });
   } catch (e) {
     try {
-      await browser.scripting.executeScript({
-        target: { tabId: tab.id },
-        files: ["content.js"]
-      });
-      await browser.tabs.sendMessage(tab.id, { type: "TOGGLE_PANEL" });
+      await api.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
+      await api.tabs.sendMessage(tab.id, { type: "TOGGLE_PANEL" });
     } catch (_) { }
   }
 });
 
-browser.runtime.onMessage.addListener(async (msg) => {
-  if (!msg?.type) return;
-
-  if (msg.type === "DOWNLOAD_FILE") {
-    const { content, mime, filename } = msg;
-    const blob = new Blob([content], { type: mime || "application/octet-stream" });
-    const url = URL.createObjectURL(blob);
-    try {
-      await browser.downloads.download({
-        url,
-        filename: filename || "export.bin",
-        saveAs: true
-      });
-    } finally {
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    }
-    return;
+function textDataUrl(content, mime) {
+  const bytes = new TextEncoder().encode(content);
+  const parts = [];
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    parts.push(String.fromCharCode.apply(null, bytes.subarray(offset, offset + 0x8000)));
   }
+  const type = (mime || "application/octet-stream").replace(/;\s*charset\s*=\s*[^;]*/gi, "");
+  return `data:${type};charset=utf-8;base64,${btoa(parts.join(""))}`;
+}
 
-  if (msg.type === "DOWNLOAD_URL") {
-    // Download a provided URL (e.g., data:image/png;base64,...)
-    const { url, filename } = msg;
-    try {
-      await browser.downloads.download({
-        url,
-        filename: filename || "export.png",
-        saveAs: true
-      });
-    } catch (e) {
-      console.error("Download failed:", e);
+async function download(message) {
+  let url;
+  let filename;
+  if (message.type === "DOWNLOAD_FILE") {
+    if (typeof URL.createObjectURL === "function") {
+      url = URL.createObjectURL(new Blob([message.content], {
+        type: message.mime || "application/octet-stream"
+      }));
+      const blobUrl = url;
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } else {
+      url = textDataUrl(message.content, message.mime);
     }
-    return;
+    filename = message.filename || "export.bin";
+  } else {
+    url = message.type === "DOWNLOAD_BASE64" ? message.data : message.url;
+    if (typeof URL.createObjectURL === "function" && /^data:/i.test(url)) {
+      const blob = await (await fetch(url)).blob();
+      url = URL.createObjectURL(blob);
+      const blobUrl = url;
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    }
+    filename = message.filename || "export.png";
   }
+  await api.downloads.download({ url, filename, saveAs: true });
+}
 
-  if (msg.type === "DOWNLOAD_BASE64") {
-    // Download a base64 data URL (used for PNG export)
-    const { data, filename } = msg;
-    try {
-      await browser.downloads.download({
-        url: data,
-        filename: filename || "export.png",
-        saveAs: true
-      });
-    } catch (e) {
-      console.error("Base64 download failed:", e);
-    }
-    return;
-  }
+api.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || !["DOWNLOAD_FILE", "DOWNLOAD_URL", "DOWNLOAD_BASE64"].includes(message.type)) return;
+  download(message).then(() => sendResponse({ ok: true }), error => sendResponse({ ok: false, error: String(error) }));
+  return true;
 });
